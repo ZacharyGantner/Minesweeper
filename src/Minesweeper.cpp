@@ -58,7 +58,7 @@ vector<vector<Tile>> SetGameBoard(int numMines, int rows, int cols);
 void PrintBoard(const vector<vector<Tile>>& Board);
 void Reveal(vector<vector<Tile>>& Board, Position startPos, int& remainingSafeTiles, bool firstClick);
 void DrawBoard(RenderWindow& window, vector<vector<Tile>>& Board, const Texture& tileTexture);
-void SetButtonParameters(RectangleShape& button);
+void SetRectangleParameters(RectangleShape& button);
 void StartGame(vector<vector<Tile>>& Board, View& view, int mines, int rows, int cols, bool& mineHit, bool& firstClick, Clock& gameClock);
 void RevealBoard(vector<vector<Tile>>& Board);
 void MoveMines(vector<vector<Tile>>& Board, const int& row, const int& col);
@@ -92,6 +92,7 @@ int main(){
     RenderWindow window(VideoMode({1200,1000}), "Minesweeper", Style::Default);
     window.setFramerateLimit(60);
 
+    // Main menu screen initialization
     // Main Menu shapes
     RectangleShape beginnerButton({300.f, 60.f});
     RectangleShape intermediateButton({300.f, 60.f});
@@ -105,13 +106,12 @@ int main(){
     customButton.setPosition({450.f, 490.f});
     scoreDisplay.setPosition({0.f, 600.f});
 
-    SetButtonParameters(beginnerButton);
-    SetButtonParameters(intermediateButton);
-    SetButtonParameters(expertButton);
-    SetButtonParameters(customButton);
+    SetRectangleParameters(beginnerButton);
+    SetRectangleParameters(intermediateButton);
+    SetRectangleParameters(expertButton);
+    SetRectangleParameters(customButton);
 
-    // scoreDisplay is not a button but requires the same treatment
-    SetButtonParameters(scoreDisplay);
+    SetRectangleParameters(scoreDisplay);
 
     Text title(font);
     title.setString("MINESWEEPER");
@@ -148,6 +148,54 @@ int main(){
 
     highScoreText.setCharacterSize(40);
 
+    // Custom board creation screen initialization
+    // Custom board creation text
+    Text customCreationText(font);
+    Text heightParameterText(font);
+    Text widthParameterText(font);
+    Text minesParameterText(font);
+    Text customPlayText(font);
+    Text customBackText(font);
+    Text heightPlus(font);
+    Text widthPlus(font);
+    Text minesPlus(font);
+    Text heightMinus(font);
+    Text widthMinus(font);
+    Text minesMinus(font);
+    
+    customCreationText.setString("Custom Board Creation");
+    customCreationText.setCharacterSize(70);
+    customCreationText.setPosition({200.f, 100.f});
+    heightParameterText.setString("Height");
+    heightParameterText.setPosition({410.f, 280.f});
+    widthParameterText.setString("Width");
+    widthParameterText.setPosition({410.f, 350.f});
+    minesParameterText.setString("Mines");
+    minesParameterText.setPosition({410.f, 420.f});
+    customPlayText.setString("Play");
+    customPlayText.setPosition({570.f, 610.f});
+    customBackText.setString("Back");
+    customBackText.setPosition({570.f, 680.f});
+    heightPlus.setString("+");
+    widthPlus.setString("+");
+    minesPlus.setString("+");
+    heightMinus.setString("-");
+    widthMinus.setString("-");
+    minesMinus.setString("-");
+
+
+    RectangleShape customCreationContainer({400.f, 500.f});
+    RectangleShape customPlayButton({300.f, 60.f});
+    RectangleShape customBackButton({300.f, 60.f});
+
+    SetRectangleParameters(customCreationContainer);
+    customCreationContainer.setPosition({static_cast<float>(window.getSize().x/2 - 200), static_cast<float>(window.getSize().y/2 - 250)});
+    SetRectangleParameters(customPlayButton);
+    customPlayButton.setPosition({static_cast<float>(window.getSize().x/2 - 150), 600});
+    SetRectangleParameters(customBackButton);
+    customBackButton.setPosition({static_cast<float>(window.getSize().x/2 - 150), 670});
+
+    // In-game hud initialization
     // Creates the hud rectangle
     RectangleShape hud;
     hud.setSize({static_cast<float>(window.getSize().x), 50.f});
@@ -162,6 +210,7 @@ int main(){
     Text minesText(font);
     minesText.setPosition({300.f, 5.f});
 
+    // Game over screen initialization
     // Creates the text for the Game Over screen
     Text gameOverText(font);
     gameOverText.setString("GAME OVER");
@@ -178,7 +227,7 @@ int main(){
     // Creates the main menu button on the game over screen
     RectangleShape backToMenuButton({300.f, 60.f});
     backToMenuButton.setPosition({450.f, 160.f});
-    SetButtonParameters(backToMenuButton);
+    SetRectangleParameters(backToMenuButton);
 
     Text backToMenuText(font);
     backToMenuText.setString("Main Menu");
@@ -195,6 +244,13 @@ int main(){
     
     int minesRemaining = 0;
     int remainingSafeTiles = 0;
+
+    // Default values for board creation
+    // These variables should be updated before playing
+    int boardWidth = 9;
+    int boardHeight = 9;
+    int mineCount = 10;
+
     bool firstClick = true;
     bool mineHit = false;
 
@@ -207,17 +263,18 @@ int main(){
             if(const auto* pressed = event->getIf<Event::MouseButtonPressed>()){
                 if(state == GameState::MainMenu){
                     window.setView(window.getDefaultView());
-                    if (pressed->button == sf::Mouse::Button::Left){
+                    
+                    if(pressed->button == sf::Mouse::Button::Left){
                         Vector2f mousePos = window.mapPixelToCoords(pressed->position);
 
-                        if (beginnerButton.getGlobalBounds().contains(mousePos)){
+                        if(beginnerButton.getGlobalBounds().contains(mousePos)){
                             StartGame(GameBoard, view, 10, 9, 9, mineHit, firstClick, gameClock);
                             state = GameState::Playing;
                             difficulty = Difficulty::Beginner;
                             minesRemaining = 10;
                             remainingSafeTiles = 9 * 9 - 10;
                         }
-                        else if (intermediateButton.getGlobalBounds().contains(mousePos)){
+                        else if(intermediateButton.getGlobalBounds().contains(mousePos)){
                             StartGame(GameBoard, view, 40, 16, 16, mineHit, firstClick, gameClock);
                             state = GameState::Playing;
                             difficulty = Difficulty::Intermediate;
@@ -232,9 +289,19 @@ int main(){
                             remainingSafeTiles = 16 * 30 - 99;
                         }
                         else if (customButton.getGlobalBounds().contains(mousePos)){
-                            //state = GameState::CustomSetup;
-                            //difficulty = Difficulty::Custom;
+                            state = GameState::CustomSetup;
+                            difficulty = Difficulty::Custom;
                         }
+                    }
+                }
+                else if(state == GameState::CustomSetup){
+                    window.setView(window.getDefaultView());
+                    if (pressed->button == sf::Mouse::Button::Left){
+                        Vector2f mousePos = window.mapPixelToCoords(pressed->position);
+                        int increment = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift) ||
+                            sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RShift) ? 10 : 1;
+
+                        //if()
                     }
                 }
                 else if(state == GameState::Playing){
@@ -318,6 +385,21 @@ int main(){
             window.draw(beginnerScoreText);
             window.draw(intermediateScoreText);
             window.draw(expertScoreText);
+        }
+
+        if(state == GameState::CustomSetup){
+            window.setView(window.getDefaultView());
+
+            window.draw(customCreationText);
+            window.draw(customCreationContainer);
+            window.draw(customPlayButton);
+            window.draw(customBackButton);
+
+            window.draw(heightParameterText);
+            window.draw(widthParameterText);
+            window.draw(minesParameterText);
+            window.draw(customPlayText);
+            window.draw(customBackText);
         }
 
         if(state == GameState::Playing){
@@ -580,7 +662,7 @@ void DrawBoard(RenderWindow& window, vector<vector<Tile>>& Board, const Texture&
     }
 }
 
-void SetButtonParameters(RectangleShape& button){
+void SetRectangleParameters(RectangleShape& button){
     button.setFillColor(Color(160, 140, 120));
     button.setOutlineThickness(2.f);
     button.setOutlineColor(Color::Black);
